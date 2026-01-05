@@ -10,6 +10,8 @@ from typing import List, Optional
 import os
 from dotenv import load_dotenv
 
+from src.processors import CodeProcessor
+
 # Load environment variables
 load_dotenv()
 
@@ -100,32 +102,72 @@ async def analyze_code(
                 detail="problem_description cannot be empty"
             )
         
-        # TODO: Process the ZIP file and analyze code
-        # This will be implemented in subsequent modules:
-        # 1. Extract ZIP file (processors module)
-        # 2. Parse code structure (processors module)
-        # 3. Send to LLM for analysis (llm module)
-        # 4. Generate report (generators module)
-        
-        # Placeholder response structure
-        # This will be replaced with actual analysis results
-        response = AnalysisResponse(
-            feature_analysis=[
-                FeatureAnalysis(
-                    feature_description="Placeholder feature",
-                    implementation_location=[
+        # Process the ZIP file and extract code structure
+        code_processor = CodeProcessor()
+        try:
+            code_structure = code_processor.process_zip(content)
+            
+            # Log processing results
+            print(f"Processed {code_structure.total_files} files")
+            print(f"Languages detected: {[lang.value for lang in code_structure.languages]}")
+            print(f"Total lines: {code_structure.total_lines}")
+            
+            # TODO: Send to LLM for analysis (llm module)
+            # TODO: Generate report (generators module)
+            
+            # Temporary response with code structure info
+            # This will be replaced with actual LLM analysis results
+            feature_locations = []
+            for code_file in code_structure.files[:10]:  # Limit to first 10 files for now
+                for func in code_file.get_all_functions():
+                    feature_locations.append(
                         ImplementationLocation(
-                            file="placeholder.py",
-                            function="placeholder_function",
-                            lines="1-10"
+                            file=code_file.relative_path,
+                            function=func.name,
+                            lines=str(func.location)
                         )
-                    ]
+                    )
+            
+            if not feature_locations:
+                # If no functions found, at least show file structure
+                for code_file in code_structure.files[:5]:
+                    feature_locations.append(
+                        ImplementationLocation(
+                            file=code_file.relative_path,
+                            function=None,
+                            lines=f"1-{code_file.total_lines}"
+                        )
+                    )
+            
+            response = AnalysisResponse(
+                feature_analysis=[
+                    FeatureAnalysis(
+                        feature_description=f"Code structure analysis: {code_structure.total_files} files found",
+                        implementation_location=feature_locations[:20]  # Limit to 20 locations
+                    )
+                ],
+                execution_plan_suggestion=(
+                    f"Project contains {code_structure.total_files} code files "
+                    f"in {len(code_structure.languages)} language(s): "
+                    f"{', '.join([lang.value for lang in code_structure.languages])}. "
+                    "Full feature analysis pending LLM integration."
                 )
-            ],
-            execution_plan_suggestion="Placeholder execution plan. Full implementation pending."
-        )
-        
-        return response
+            )
+            
+            return response
+            
+        except ValueError as e:
+            raise HTTPException(
+                status_code=400,
+                detail=f"Invalid ZIP file: {str(e)}"
+            )
+        except Exception as e:
+            raise HTTPException(
+                status_code=500,
+                detail=f"Failed to process code: {str(e)}"
+            )
+        finally:
+            code_processor.cleanup()
         
     except HTTPException:
         raise
