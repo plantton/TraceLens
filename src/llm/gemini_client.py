@@ -11,7 +11,7 @@ from .base import BaseLLMClient, LLMResponse
 class GeminiClient(BaseLLMClient):
     """Client for Google Gemini API"""
     
-    def __init__(self, api_key: Optional[str] = None, model: str = "gemini-pro"):
+    def __init__(self, api_key: Optional[str] = None, model: str = "gemini-2.5-flash"):
         """
         Initialize Gemini client.
         
@@ -27,7 +27,12 @@ class GeminiClient(BaseLLMClient):
         if self.api_key:
             try:
                 genai.configure(api_key=self.api_key)
-                self._client = genai.GenerativeModel(self.model_name)
+                # Remove 'models/' prefix if present
+                if self.model_name:
+                    model_name = self.model_name.replace('models/', '')
+                else:
+                    model_name = "gemini-2.5-flash"  # Default model
+                self._client = genai.GenerativeModel(model_name)
                 self._configured = True
             except Exception as e:
                 print(f"Warning: Failed to configure Gemini client: {e}")

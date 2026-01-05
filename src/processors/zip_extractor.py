@@ -8,6 +8,7 @@ import shutil
 from pathlib import Path
 from typing import Optional
 import os
+from io import BytesIO
 
 
 class ZipExtractor:
@@ -33,7 +34,7 @@ class ZipExtractor:
             OSError: If extraction fails
         """
         # Validate ZIP file
-        if not zipfile.is_zipfile(zipfile.BytesIO(zip_content)):
+        if not zipfile.is_zipfile(BytesIO(zip_content)):
             raise ValueError("Invalid ZIP file format")
         
         # Create temporary directory if not provided
@@ -45,7 +46,7 @@ class ZipExtractor:
         
         # Extract ZIP file
         try:
-            with zipfile.ZipFile(zipfile.BytesIO(zip_content), 'r') as zip_ref:
+            with zipfile.ZipFile(BytesIO(zip_content), 'r') as zip_ref:
                 # Check for zip bomb (too many files or too large)
                 file_count = len(zip_ref.namelist())
                 if file_count > 10000:  # Reasonable limit
