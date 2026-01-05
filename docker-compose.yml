@@ -1,0 +1,35 @@
+version: '3.8'
+
+services:
+  tracelens:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tracelens-api
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      # LLM Configuration
+      - LLM_PROVIDER=${LLM_PROVIDER:-gemini}
+      - LLM_MODEL=${LLM_MODEL:-gemini-2.5-flash}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      - HUGGINGFACE_API_KEY=${HUGGINGFACE_API_KEY}
+      
+      # Server Configuration
+      - HOST=0.0.0.0
+      - PORT=8000
+      - DEBUG=${DEBUG:-False}
+      
+      # File Processing Configuration
+      - MAX_FILE_SIZE_MB=${MAX_FILE_SIZE_MB:-100}
+      - TEMP_DIR=/app/temp
+    volumes:
+      # Mount temp directory for file processing
+      - ./temp:/app/temp
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s

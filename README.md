@@ -211,6 +211,28 @@ The implementation should address:
 
 ## Quick Start
 
+### Option 1: Docker (Recommended)
+
+```bash
+# Clone repository
+git clone <repository-url>
+cd TraceLens
+
+# Create .env file with API keys
+cp .env.example .env
+# Edit .env and add your API keys
+
+# Build and run with Docker Compose
+docker-compose up -d
+
+# Verify
+curl http://localhost:8000/health
+```
+
+See [Docker Deployment Guide](docs/DOCKER_DEPLOYMENT.md) for details.
+
+### Option 2: Local Installation
+
 ### Prerequisites
 
 - Python 3.9 or higher
@@ -284,6 +306,7 @@ curl -X POST http://localhost:8000/analyze \
 ## Documentation
 
 - **[Quick Start Guide](docs/QUICK_START.md)** - Get started in 5 minutes
+- **[Docker Deployment Guide](docs/DOCKER_DEPLOYMENT.md)** - Deploy with Docker
 - **[Usage Guide](docs/USAGE_GUIDE.md)** - Complete usage examples and best practices
 - **[API Documentation](docs/API_DOCUMENTATION.md)** - Complete API reference
 - **[Configuration Guide](docs/CONFIGURATION.md)** - Configuration options and settings
@@ -410,6 +433,31 @@ uvicorn src.api.main:app --reload
 ### Code Style
 
 The project follows Python PEP 8 style guidelines.
+
+## Deployment
+
+### Docker Deployment (Recommended)
+
+```bash
+# Using Docker Compose
+docker-compose up -d
+
+# Using Docker directly
+docker build -t tracelens:latest .
+docker run -p 8000:8000 --env-file .env tracelens:latest
+```
+
+See [Docker Deployment Guide](docs/DOCKER_DEPLOYMENT.md) for complete instructions.
+
+### Local Deployment
+
+```bash
+# Start server
+./run.sh
+
+# Or with uvicorn
+uvicorn src.api.main:app --reload
+```
 
 ## Configuration
 
