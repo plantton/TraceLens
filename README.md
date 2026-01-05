@@ -209,13 +209,12 @@ The implementation should address:
 - **Code Quality**: Clean, maintainable, well-documented code
 - **Design Depth**: Thoughtful prompt engineering, workflow design, error handling
 
-## Getting Started
+## Quick Start
 
 ### Prerequisites
 
-- Node.js 18+ or Python 3.9+
-- Docker (for containerized deployment)
-- LLM API key (OpenAI, Anthropic, or similar)
+- Python 3.9 or higher
+- pip (Python package manager)
 
 ### Installation
 
@@ -224,48 +223,245 @@ The implementation should address:
 git clone <repository-url>
 cd TraceLens
 
+# Create virtual environment
+python3 -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+
 # Install dependencies
-npm install  # or pip install -r requirements.txt
+pip install -r requirements.txt
 
-# Set up environment variables
-cp .env.example .env
-# Edit .env with your LLM API key
+# Set up API keys (interactive)
+./setup_api_keys.sh
 ```
 
-### Usage
+### Get API Keys
+
+**Gemini (Recommended):**
+1. Visit: https://aistudio.google.com/app/apikey
+2. Sign in and create API key
+3. Add to `.env` file: `GEMINI_API_KEY=your-key`
+
+**HuggingFace (Optional, Free Tier):**
+1. Visit: https://huggingface.co/settings/tokens
+2. Create account and generate token
+3. Add to `.env` file: `HUGGINGFACE_API_KEY=your-token`
+
+See [API Keys Setup Guide](docs/API_KEYS_SETUP.md) for detailed instructions.
+
+### Start the Server
 
 ```bash
-# Development mode
-npm run dev  # or python -m uvicorn main:app --reload
+# Option 1: Using run script
+./run.sh
 
-# Production mode
-npm start  # or python main.py
+# Option 2: Direct Python
+python main.py
 
-# Docker deployment
-docker-compose up
+# Option 3: Using uvicorn
+uvicorn src.api.main:app --reload
 ```
 
-### API Usage
+Server will start on `http://localhost:8000`
+
+### Verify Installation
 
 ```bash
-curl -X POST http://localhost:3000/analyze \
-  -F "problem_description=Create a REST API for user management" \
-  -F "code_zip=@project.zip"
+# Health check
+curl http://localhost:8000/health
+
+# View API docs
+# Open browser: http://localhost:8000/docs
+```
+
+### First Analysis
+
+```bash
+curl -X POST http://localhost:8000/analyze \
+  -F "problem_description=Create a calculator with add and subtract functions" \
+  -F "code_zip=@your_project.zip"
+```
+
+## Documentation
+
+- **[Quick Start Guide](docs/QUICK_START.md)** - Get started in 5 minutes
+- **[Usage Guide](docs/USAGE_GUIDE.md)** - Complete usage examples and best practices
+- **[API Documentation](docs/API_DOCUMENTATION.md)** - Complete API reference
+- **[Configuration Guide](docs/CONFIGURATION.md)** - Configuration options and settings
+- **[API Keys Setup](docs/API_KEYS_SETUP.md)** - How to get and configure API keys
+
+## Project Structure
+
+```
+TraceLens/
+├── src/
+│   ├── api/              # FastAPI application and endpoints
+│   ├── processors/       # File processing and code parsing
+│   ├── llm/              # LLM integration (Gemini, HuggingFace)
+│   ├── analyzers/        # Code analysis logic
+│   ├── generators/        # Report generation
+│   └── utils/            # Utility functions
+├── tests/                # Test suite (unit, integration)
+├── docs/                 # Documentation
+├── main.py               # Application entry point
+├── requirements.txt      # Python dependencies
+├── run.sh                # Server startup script
+└── setup_api_keys.sh     # API key setup script
+```
+
+## API Endpoints
+
+### Health Check
+```bash
+GET /health
+```
+
+### Root Endpoint
+```bash
+GET /
+```
+
+### Analyze Code
+```bash
+POST /analyze
+Content-Type: multipart/form-data
+
+Parameters:
+- problem_description (string): Natural language description
+- code_zip (file): ZIP archive of source code
+```
+
+See [API Documentation](docs/API_DOCUMENTATION.md) for complete details.
+
+## Example Response
+
+```json
+{
+  "feature_analysis": [
+    {
+      "feature_description": "Calculator addition functionality",
+      "implementation_location": [
+        {
+          "file": "calculator.py",
+          "function": "add",
+          "lines": "10-15"
+        }
+      ]
+    }
+  ],
+  "execution_plan_suggestion": "Run the calculator using: python calculator.py"
+}
+```
+
+## Supported Languages
+
+- ✅ Python (.py)
+- ✅ JavaScript (.js, .jsx)
+- ✅ TypeScript (.ts, .tsx)
+- ✅ Java (.java)
+- ✅ C/C++ (.c, .cpp, .h)
+- ✅ Go (.go)
+- ✅ Rust (.rs)
+- ✅ Ruby (.rb)
+- ✅ PHP (.php)
+
+Other languages: Basic file structure analysis
+
+## LLM Providers
+
+### Gemini (Google)
+- **Default provider**
+- Free tier available
+- Fast and reliable
+- Models: gemini-2.5-flash, gemini-2.5-pro
+
+### HuggingFace
+- **Free tier available** (~300 requests/hour)
+- Supports Chinese LLMs (Qwen, ChatGLM, Baichuan, Yi)
+- Models: qwen, chatglm, glm-4.7, baichuan, yi
+
+## Testing
+
+```bash
+# Run all tests
+python tests/run_tests.py
+
+# Run unit tests only
+python tests/run_tests.py --unit
+
+# Run integration tests only
+python tests/run_tests.py --integration
+
+# Run specific test
+python -m unittest tests.unit.test_processors -v
 ```
 
 ## Development
 
-### Running Tests
+### Running in Development Mode
 
 ```bash
-npm test  # or pytest
+# With auto-reload
+uvicorn src.api.main:app --reload
+
+# Or use run script
+./run.sh
 ```
 
 ### Code Style
 
+The project follows Python PEP 8 style guidelines.
+
+## Configuration
+
+Create a `.env` file in the project root:
+
 ```bash
-npm run lint  # or flake8/black
+# LLM Configuration
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=your-key
+HUGGINGFACE_API_KEY=your-token
+
+# Server Configuration
+HOST=0.0.0.0
+PORT=8000
+DEBUG=True
+
+# File Processing
+MAX_FILE_SIZE_MB=100
 ```
+
+See [Configuration Guide](docs/CONFIGURATION.md) for all options.
+
+## Troubleshooting
+
+### Server won't start
+- Check if port 8000 is available
+- Verify Python version (3.9+)
+- Check dependencies: `pip list | grep fastapi`
+
+### LLM not working
+- Verify API keys in `.env` file
+- Test API keys: See [API Keys Setup](docs/API_KEYS_SETUP.md)
+- Check provider configuration
+
+### Import errors
+- Activate virtual environment
+- Reinstall dependencies: `pip install -r requirements.txt`
+
+## Architecture
+
+TraceLens consists of three main modules:
+
+1. **API Service Layer** - FastAPI application handling HTTP requests
+2. **File Processing Module** - ZIP extraction, code parsing, structure building
+3. **LLM Integration Layer** - Feature extraction and code analysis using LLMs
+
+## Technology Stack
+
+- **Framework**: FastAPI
+- **LLM Providers**: Google Gemini, HuggingFace Inference API
+- **Code Parsing**: AST (Python), Regex (JavaScript, Java, etc.)
+- **Testing**: unittest, pytest-compatible
 
 ## License
 
@@ -273,5 +469,16 @@ npm run lint  # or flake8/black
 
 ## Contributing
 
-[Contributing guidelines if applicable]
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+## Acknowledgments
+
+- Google Gemini API
+- HuggingFace Inference API
+- FastAPI framework
+- All open-source contributors
+
+---
+
+**Ready to analyze your codebase?** Start with the [Quick Start Guide](docs/QUICK_START.md)!
 
