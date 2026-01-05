@@ -14,6 +14,7 @@ class HuggingFaceClient(BaseLLMClient):
     
     # Popular Chinese LLMs available on HuggingFace
     CHINESE_MODELS = {
+        "glm-4.7": "zai-org/GLM-4.7",  # GLM-4.7 (free tier, ~300 requests/hour)
         "qwen": "Qwen/Qwen2.5-0.5B-Instruct",  # Alibaba's Qwen (free tier)
         "qwen-7b": "Qwen/Qwen2.5-7B-Instruct",
         "chatglm": "THUDM/chatglm3-6b",  # ChatGLM (free tier)
