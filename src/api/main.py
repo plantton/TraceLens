@@ -11,6 +11,7 @@ import os
 from dotenv import load_dotenv
 
 from src.processors import CodeProcessor
+from src.llm import LLMService
 
 # Load environment variables
 load_dotenv()
@@ -112,13 +113,63 @@ async def analyze_code(
             print(f"Languages detected: {[lang.value for lang in code_structure.languages]}")
             print(f"Total lines: {code_structure.total_lines}")
             
-            # TODO: Send to LLM for analysis (llm module)
-            # TODO: Generate report (generators module)
+            # Initialize LLM service
+            llm_provider = os.getenv("LLM_PROVIDER", "gemini").lower()
+            llm_model = os.getenv("LLM_MODEL", None)
             
-            # Temporary response with code structure info
-            # This will be replaced with actual LLM analysis results
+            # Try to use LLM for analysis
+            try:
+                llm_service = LLMService(
+                    provider=llm_provider,
+                    api_key=os.getenv(f"{llm_provider.upper()}_API_KEY"),
+                    model=llm_model
+                )
+                
+                if llm_service.is_available():
+                    print(f"Using LLM provider: {llm_provider}")
+                    # Analyze code with LLM
+                    analysis_result = llm_service.analyze_code_sync(
+                        problem_description,
+                        code_structure
+                    )
+                    
+                    # Convert to response format
+                    feature_analyses = []
+                    for feature_data in analysis_result.get("feature_analysis", []):
+                        locations = []
+                        for loc_data in feature_data.get("implementation_location", []):
+                            locations.append(
+                                ImplementationLocation(
+                                    file=loc_data.get("file", ""),
+                                    function=loc_data.get("function"),
+                                    lines=loc_data.get("lines", "")
+                                )
+                            )
+                        
+                        feature_analyses.append(
+                            FeatureAnalysis(
+                                feature_description=feature_data.get("feature_description", ""),
+                                implementation_location=locations
+                            )
+                        )
+                    
+                    response = AnalysisResponse(
+                        feature_analysis=feature_analyses,
+                        execution_plan_suggestion=analysis_result.get(
+                            "execution_plan_suggestion",
+                            "Unable to generate execution plan."
+                        )
+                    )
+                    
+                    return response
+                else:
+                    print("Warning: LLM service not available, using fallback analysis")
+            except Exception as e:
+                print(f"Warning: LLM analysis failed: {e}, using fallback analysis")
+            
+            # Fallback: Basic code structure analysis without LLM
             feature_locations = []
-            for code_file in code_structure.files[:10]:  # Limit to first 10 files for now
+            for code_file in code_structure.files[:10]:  # Limit to first 10 files
                 for func in code_file.get_all_functions():
                     feature_locations.append(
                         ImplementationLocation(
@@ -150,7 +201,7 @@ async def analyze_code(
                     f"Project contains {code_structure.total_files} code files "
                     f"in {len(code_structure.languages)} language(s): "
                     f"{', '.join([lang.value for lang in code_structure.languages])}. "
-                    "Full feature analysis pending LLM integration."
+                    "LLM analysis was not available. Please configure LLM_API_KEY environment variable."
                 )
             )
             
